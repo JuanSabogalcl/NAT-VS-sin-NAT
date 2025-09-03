@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulación NAT Mejorada</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef3f8; padding: 20px; }
+    h2 { color: #2c3e50; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: center; }
+    th { background: #2c3e50; color: white; }
+    .btn { padding: 10px 20px; background: #27ae60; color: white; border: none; cursor: pointer; margin: 10px 5px; border-radius: 5px; }
+    .btn:hover { background: #1e8449; }
+    .btn-secondary { background: #3498db; }
+    .btn-secondary:hover { background: #2980b9; }
+    .controls { margin: 20px 0; }
+    .network-selector { margin: 10px 0; }
+    select { padding: 8px; margin: 0 10px; border: 1px solid #ccc; border-radius: 4px; }
+    .comparison { background: #f8f9fa; padding: 15px; margin: 20px 0; border-left: 4px solid #3498db; }
+    .nat-enabled { background: #d4edda; }
+    .nat-disabled { background: #f8d7da; }
+  </style>
+</head>
+<body>
+  <h2>🌐 Simulación de NAT (Network Address Translation)</h2>
+  <p>Este simulador muestra cómo varias <b>IP privadas</b> de una casa u oficina son traducidas por un <b>router NAT</b> a una sola <b>IP pública</b> con diferentes puertos.</p>
+
+  <!-- Agregando controles para seleccionar clase de red -->
+  <div class="controls">
+    <div class="network-selector">
+      <label for="networkClass">Clase de Red Privada:</label>
+      <select id="networkClass">
+        <option value="A">Clase A (10.x.x.x)</option>
+        <option value="B">Clase B (172.16-31.x.x)</option>
+        <option value="C" selected>Clase C (192.168.x.x)</option>
+      </select>
+    </div>
+    
+    <button class="btn" onclick="simularNAT()">🔄 Simular CON NAT</button>
+    <button class="btn btn-secondary" onclick="simularSinNAT()">🚫 Simular SIN NAT</button>
+  </div>
+
+  <div id="resultado"></div>
+
+  <script>
+    let ultimaSimulacion = null;
+
+    function generarIPPrivada(clase, indice) {
+      switch(clase) {
+        case 'A':
+          return `10.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${10 + indice}`;
+        case 'B':
+          return `172.${16 + Math.floor(Math.random() * 16)}.${Math.floor(Math.random() * 255)}.${10 + indice}`;
+        case 'C':
+        default:
+          return `192.168.${Math.floor(Math.random() * 255)}.${10 + indice}`;
+      }
+    }
+
+    function generarIPPublica() {
+      return `${Math.floor(Math.random() * 223) + 1}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 254) + 1}`;
+    }
+
+    function simularNAT() {
+      const dispositivosPosibles = [
+        { nombre: "💻 Laptop Oficina", solicitud: "Conectar a Teams" },
+        { nombre: "🖥️ PC Escritorio", solicitud: "Abrir Google" },
+        { nombre: "📱 Smartphone", solicitud: "Entrar a WhatsApp Web" },
+        { nombre: "📱 Tablet", solicitud: "Revisar correo Gmail" },
+        { nombre: "🖨️ Impresora WiFi", solicitud: "Enviar reporte a servidor" },
+        { nombre: "📺 Smart TV", solicitud: "Ver Netflix" },
+        { nombre: "🖥️ Servidor Local", solicitud: "Subir archivos al Drive" },
+        { nombre: "🎮 Consola Gaming", solicitud: "Conectar a Xbox Live" },
+        { nombre: "📷 Cámara IP", solicitud: "Enviar video a la nube" }
+      ];
+
+      const claseRed = document.getElementById('networkClass').value;
+      let cantidad = Math.floor(Math.random() * 4) + 3;
+      let seleccionados = dispositivosPosibles.sort(() => 0.5 - Math.random()).slice(0, cantidad);
+
+      seleccionados = seleccionados.map((disp, i) => {
+        disp.ip = generarIPPrivada(claseRed, i);
+        return disp;
+      });
+
+      const ipPublica = generarIPPublica();
+      let puertoInicial = 5000;
+
+      ultimaSimulacion = { dispositivos: seleccionados, tipo: 'NAT' };
+
+      let tabla = `
+        <div class="comparison nat-enabled">
+          <h3>✅ Simulación CON NAT - Red Clase ${claseRed}</h3>
+          <p><strong>IP Pública del Router:</strong> ${ipPublica}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Dispositivo</th>
+                <th>IP Privada</th>
+                <th>Solicitud</th>
+                <th>IP Pública Asignada</th>
+                <th>Puerto NAT</th>
+                <th>Respuesta</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      seleccionados.forEach((disp, i) => {
+        let puerto = puertoInicial + (i + 1);
+        let respuesta = `Respuesta de Internet para ${disp.solicitud}`;
+
+        tabla += `
+          <tr>
+            <td>${disp.nombre}</td>
+            <td>${disp.ip}</td>
+            <td>${disp.solicitud}</td>
+            <td>${ipPublica}</td>
+            <td>${puerto}</td>
+            <td>${respuesta} → entregada a ${disp.nombre} (${disp.ip})</td>
+          </tr>
+        `;
+      });
+
+      tabla += `
+            </tbody>
+          </table>
+          <p><em>💡 Todos los dispositivos comparten la misma IP pública (${ipPublica}) pero usan puertos diferentes.</em></p>
+        </div>
+      `;
+
+      document.getElementById('resultado').innerHTML = tabla;
+    }
+
+    function simularSinNAT() {
+      if (!ultimaSimulacion) {
+        alert('Primero ejecuta una simulación CON NAT para poder comparar');
+        return;
+      }
+
+      const dispositivos = ultimaSimulacion.dispositivos;
+      
+      let tabla = `
+        <div class="comparison nat-disabled">
+          <h3>❌ Simulación SIN NAT - Realidad: Sin acceso a Internet</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Dispositivo</th>
+                <th>IP Privada</th>
+                <th>Solicitud</th>
+                <th>Estado de Conexión</th>
+                <th>Problema</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      dispositivos.forEach((disp, i) => {
+        tabla += `
+          <tr>
+            <td>${disp.nombre}</td>
+            <td>${disp.ip}</td>
+            <td>${disp.solicitud}</td>
+            <td>🚫 FALLÓ</td>
+            <td>IP privada no enrutable en Internet</td>
+          </tr>
+        `;
+      });
+
+      tabla += `
+            </tbody>
+          </table>
+          <div style="background: #f8d7da; padding: 15px; margin: 15px 0; border-radius: 5px;">
+            <h4>🚨 Problemas Reales sin NAT:</h4>
+            <ul style="text-align: left;">
+              <li><strong>Sin conectividad:</strong> Las IPs privadas (10.x, 172.16.x, 192.168.x) son descartadas por routers de Internet</li>
+              <li><strong>Agotamiento de IPs:</strong> Cada dispositivo necesitaría su propia IP pública (recurso limitado y costoso)</li>
+              <li><strong>Sin protección:</strong> Dispositivos expuestos directamente a ataques externos</li>
+              <li><strong>Configuración compleja:</strong> Requiere rutas estáticas en toda la infraestructura de Internet</li>
+            </ul>
+          </div>
+          <p><em>💡 <strong>Conclusión:</strong> Sin NAT, una red doméstica simplemente NO FUNCIONA con Internet.</em></p>
+        </div>
+      `;
+
+      document.getElementById('resultado').innerHTML = tabla;
+    }
+
+    // Ejecutar simulación inicial
+    simularNAT();
+  </script>
+</body>
+</html>
+
+
+
